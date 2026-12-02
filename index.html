@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lineare Gleichungen (Klasse 8)</title>
+<title>Lineare Gleichungen (Klasse 7)</title>
 <style>
 :root{--bg:#f4f6fb;--ink:#1d2433;--muted:#5b6475;--accent:#f2b705;--accent2:#2563eb;--ok:#16a34a;--bad:#dc2626;--line:#dde3ee}
 *{box-sizing:border-box}
@@ -127,7 +127,7 @@ body.testing nav .tab:not(.active){pointer-events:none;opacity:.35}
 <body>
 <div class="top">
 <header>
-  <h1>⚖️ Lineare Gleichungen <span style="font-weight:400;font-size:15px;opacity:.8">Klasse 8</span></h1>
+  <h1>⚖️ Lineare Gleichungen <span style="font-weight:400;font-size:15px;opacity:.8">Klasse 7</span></h1>
   <div class="hright">
     <span class="chip" id="hInfo"></span>
     <span class="cstat" id="cloudStatus"></span>
@@ -1018,9 +1018,9 @@ const EQ = (function () {
 if (typeof module !== 'undefined') module.exports = EQ;
 
 /* =====================================================================
-   ⚖️ Lineare Gleichungen – Übungsseite (Klasse 8)
+   ⚖️ Lineare Gleichungen – Übungsseite (Klasse 7)
    ===================================================================== */
-const APP_ID = 'mathe8-lineare-gleichungen', TITEL = 'Lineare Gleichungen (Klasse 8)', LS_KEY = 'lg-state-v1';
+const APP_ID = 'mathe7-lineare-gleichungen', TITEL = 'Lineare Gleichungen (Klasse 7)', LS_KEY = 'lg-state-v1';
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 function h(tag, attrs = {}, html = '') { const e = document.createElement(tag); for (const k in attrs) { if (k === 'class') e.className = attrs[k]; else e.setAttribute(k, attrs[k]); } if (html) e.innerHTML = html; return e; }
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1602,8 +1602,9 @@ function cloudSummary() {
 let reloadSoon = false;
 function showCloudUi() { $('#hOut').classList.toggle('hidden', !Cloud.active()); $('#hInfo').textContent = state.name ? state.name + (state.klasse ? ' · ' + state.klasse : '') : ''; }
 $('#hOut').onclick = async () => { if (state.run) { toast('Gib zuerst den Test ab.'); return; } const ok = await Cloud.logout(window._outArm); if (!ok) { window._outArm = true; toast('⚠️ Noch nicht alles gespeichert. Tippe noch einmal auf „Abmelden“, dann geht Ungespeichertes verloren.', 7000); setTimeout(() => window._outArm = false, 8000); } };
-Cloud.init({ app: APP_ID, titel: TITEL, getState: serverState, hasProgress: () => !!(Object.keys(state.waage.done).length || state.probe.n || Object.keys(state.ue).length || state.run),
-  setState: st => { const keepPh = state.photos; state = st ? Object.assign(fresh(), st) : fresh(); if (st) for (const k in state.photos) { const o = keepPh[k]; if (o && o.src && (!state.photos[k].fid || o.fid === state.photos[k].fid)) state.photos[k].src = o.src; } persistLocal(); if (!reloadSoon) { reloadSoon = true; setTimeout(() => location.reload(), 50); } },
+Cloud.init({ app: APP_ID, titel: TITEL, getState: serverState, hasProgress: () => !!(state.name || Object.keys(state.waage.done).length || state.probe.n || Object.keys(state.ue).length || state.run),
+  setState: st => { const before = JSON.stringify(serverState()), keepPh = state.photos; state = st ? Object.assign(fresh(), st) : fresh();
+    if (JSON.stringify(serverState()) === before) return; /* nichts geändert → nicht neu laden (sonst Endlosschleife) */ if (st) for (const k in state.photos) { const o = keepPh[k]; if (o && o.src && (!state.photos[k].fid || o.fid === state.photos[k].fid)) state.photos[k].src = o.src; } persistLocal(); if (!reloadSoon) { reloadSoon = true; setTimeout(() => location.reload(), 50); } },
   getSummary: cloudSummary, photos: () => Object.keys(state.photos).map(k => ({ key: k, ph: state.photos[k] })), onPhotos: () => { persistLocal(); window.PHOTO_REFRESH && PAGE === 'heft' && window.PHOTO_REFRESH(); },
   onLogin: info => { if (info.voll) state.name = info.voll; if (info.klasse) state.klasse = info.klasse; persistLocal(); showCloudUi(); setTimeout(() => Cloud.changed(), 0); } });
 showCloudUi();
