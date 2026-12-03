@@ -2,7 +2,6 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- Version 2026-12-03 -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lineare Gleichungen (Klasse 7)</title>
 <style>
@@ -1285,7 +1284,9 @@ function waage(box, k, onDone) {
     d.innerHTML = `<div class="fb info">🎉 Eine Kiste liegt allein! Wie schwer ist x? &nbsp; <b>x =</b> <input type="text" id="wX" style="width:80px" inputmode="numeric"> kg <button class="btn green" id="wOk">Prüfen</button></div><div id="wFb"></div>`;
     $('#wOk', d).onclick = () => {
       const v = +String($('#wX', d).value).replace(',', '.');
-      if (v === xv) { solved = true; state.waage.done[k] = 1; save(); $('#wFb', d).innerHTML = `<div class="fb ok">✅ Richtig: Eine Kiste wiegt <b>${xv} kg</b>. Prüfe selbst: Setze ${xv} in die erste Zeile ein – links und rechts kommt das Gleiche heraus.</div>`; onDone && onDone(); }
+      if (v === xv) { solved = true; state.waage.done[k] = 1; save(); setTimeout(() => { const f = $('#wFb', d); if (!f) return; const all = wDone() >= WP.length;
+          f.insertAdjacentHTML('beforeend', all ? `${wDone() === WP.length ? '<div class="fb info">🎉 Alle Waagen gelöst!</div>' : ''}<button class="btn green" id="wGo">Weiter: 🔍 Probe ▶</button>` : '<button class="btn" id="wGo">Nächste Waage ▶</button>');
+          $('#wGo', d).onclick = () => go(all ? 'probe' : 'waage'); }, 0); $('#wFb', d).innerHTML = `<div class="fb ok">✅ Richtig: Eine Kiste wiegt <b>${xv} kg</b>. Prüfe selbst: Setze ${xv} in die erste Zeile ein – links und rechts kommt das Gleiche heraus.</div>`; onDone && onDone(); }
       else $('#wFb', d).innerHTML = `<div class="fb bad">❌ Noch nicht. Schau auf die Seite <b>ohne</b> Kiste: Wie viele Gewichte liegen dort?</div>`;
     };
   }
@@ -1317,7 +1318,10 @@ function renderProbe(m) {
     if (msg) { tries++; $('#pFb', box).innerHTML = `<div class="fb bad">❌ ${msg}</div>`; return; }
     TIMER.stop(); state.probe.n++; if (!tries) state.probe.first++; save(); renderNav();
     $('#pFb', box).innerHTML = `<div class="fb ok">✅ Richtig! ${isSol ? `${lv} = ${rv}, also ist x = ${cand} eine Lösung.` : `${lv} ≠ ${rv}, also ist x = ${cand} keine Lösung.`}</div><button class="btn" id="pNext">Nächste Aufgabe ▶</button>`;
-    $('#pNext', box).onclick = () => go('probe');
+    if (state.probe.n >= 8) {
+      $('#pNext', box).outerHTML = `${state.probe.n === 8 ? '<div class="fb info">🎉 Alle 8 Probe-Aufgaben geschafft!</div>' : ''}<button class="btn green" id="pGo">Weiter: ➕ Umformen ▶</button> <button class="btn sec" id="pMore">Noch eine Aufgabe</button>`;
+      $('#pGo', box).onclick = () => go('z'); $('#pMore', box).onclick = () => go('probe');
+    } else $('#pNext', box).onclick = () => go('probe');
   };
 }
 
@@ -1347,7 +1351,15 @@ function renderUe(m, id) {
     if (testOk) { const done = passed(cat), T = state.tests[cat]; const b = h('button', { class: 'step' + (done ? ' done' : '') + (ready ? '' : ' lock') }, `<b>${ready ? '' : '🔒 '}📝 Test: ${CAT[cat]}</b><small>${done ? '✅ bestanden' : ready ? `20 Gleichungen · ${T.length ? T.length + ' Versuch(e)' : 'noch kein Versuch'}` : 'erst alle Übungs-Stufen'}</small>`); if (ready) b.onclick = () => testIntro(cat); st.appendChild(b); }
   }
   function task() { const box = $('#uBox', m); box.innerHTML = ''; if (cur === 'z1') return taskMC(box, next); if (cur === 'z2') return taskWZ(box, next); taskSolve(box, cur, cat, next); }
-  function next() { paintSteps(); renderNav(); task(); }
+  function next() {
+    const i = stufen.findIndex(s => s.k === cur);
+    if (U(cur) === NEED[cur] && !isLK()) {            // Stufe gerade geschafft → weiter
+      if (i < stufen.length - 1) { cur = stufen[i + 1].k; toast('🎉 Stufe geschafft! Weiter mit: ' + stufen[i + 1].t); }
+      else if (testOk) { paintSteps(); renderNav(); toast('🎉 Alle Übungen geschafft – jetzt kannst du den Test machen!'); testIntro(cat); return; }
+      else { paintSteps(); renderNav(); $('#uBox', m).innerHTML = '<div class="fb ok">🎉 Alle Übungen in diesem Kapitel geschafft! Du kannst gern weiter üben.</div><button class="btn" id="more">Noch eine Aufgabe ▶</button>'; $('#more', m).onclick = () => task(); return; }
+    }
+    paintSteps(); renderNav(); task();
+  }
   paintSteps(); task();
 }
 /* Stufe 1: Welcher Befehl? */
