@@ -1626,8 +1626,44 @@ window.LK_ON_CHANGE = () => { try { if (!state.run) go(PAGE); } catch (e) { } };
 renderNav(); go(state.run ? 'test' : 'start');
 </script>
 <script>
+/* 🎫 Ticket-Fragen: Lineare Gleichungen (jede:r eigene Zahlen) */
+window.TICKET_BANK = (function () {
+  const B = [], add = (id, grp, title, make) => B.push({ id, grp, title, make });
+  const sd = r => Math.floor(r() * 1e9) + 1, Pm = s => `<span class="math" style="font-size:1.25em;white-space:nowrap">${EQ.pretty(s)}</span>`;
+  const val = q => q.d === 1 ? q.n : q.n / q.d;
+  const solveItem = (cat, lv) => r => { const t = EQ.gen(cat, lv, sd(r)), s = EQ.solve(t);
+    return { kind: 'num', q: `Löse die Gleichung: ${Pm(t.eq)}<br><small>Rechne im Heft – mit Befehlsstrich, Wirkungszeile und Vereinfachen.</small>`, pre: 'x =', a: val(t.sol), unit: '', tol: .001,
+      hint: `Prüfe deine Rechnung. Der erste Befehl ist hier <b>${EQ.prettyCmd(s[0].cmd)}</b>. Mach am Ende die Probe.` }; };
+  const L = { Z: ['x + a = b', 'a · x = b', 'ax + b = c', 'x auf beiden Seiten', 'mit negativen Zahlen'], K: ['a(x + b) = c', 'a(x + b) = cx + d', 'Klammern auf beiden Seiten', 'Minus vor der Klammer', 'Glieder zusammenfassen', 'zwei Klammern'],
+    B: ['Bruch vor x', 'x/a + b = c', 'Brüche auf einer Seite', 'Brüche auf beiden Seiten', 'Bruch vor der Klammer'], D: ['0,2x = 0,4', 'Dezimalzahl + Zahl', 'Dezimalzahlen auf beiden Seiten', 'zwei Nachkommastellen'] };
+  const G = { Z: 'Lösen: ganze Zahlen', K: 'Lösen: Klammern', B: 'Lösen: Brüche', D: 'Lösen: Dezimalzahlen' };
+  add('lP', 'Grundlagen', 'Probe: Ist die Zahl eine Lösung?', r => { const t = EQ.gen('Z', 3, sd(r)), s = val(t.sol), c = r() < .5 ? s : s + [-2, -1, 1, 2][Math.floor(r() * 4)];
+    return { kind: 'mc', q: `Ist <b>x = ${String(c).replace('-', '−')}</b> eine Lösung von ${Pm(t.eq)}?`, opts: ['Ja, das ist eine Lösung.', 'Nein, das ist keine Lösung.'], c: c === s ? 0 : 1,
+      hint: 'Setze die Zahl für x ein. Rechne die linke und die rechte Seite aus. Kommt das Gleiche heraus?' }; });
+  add('lC', 'Grundlagen', 'Welcher Befehl? (Gegenoperation)', r => { const t = EQ.gen('Z', 1 + Math.floor(r() * 3), sd(r)), c = EQ.solve(t)[0].cmd.replace(/^\|\s*/, ''), C = EQ.parseCmd(c);
+    const v = C.raw, ab = v.replace(/[()\-]/g, ''), n = /x/.test(v) ? (v.replace('x', '') || '1') : v;
+    let alt = { '-': ['+' + v, ':' + n, '·' + n], '+': ['-' + v, ':' + n, '·' + n], ':': ['·' + v, '-' + ab, '+' + ab], '·': [':' + v, '-' + v, '+' + v] }[C.op];
+    const opts = [c].concat(alt.filter(x => x !== c)).slice(0, 4).map(x => '| ' + EQ.prettyCmd(x));
+    return { kind: 'mc', q: `Welchen Befehl schreibst du hinter den Strich? ${Pm(t.eq)}`, opts, c: 0, hint: 'Nimm die Gegenoperation: aus +3 wird −3, aus ·2 wird :2. Zuerst kommt das Glied mit + oder − weg.' }; });
+  Object.keys(L).forEach(cat => L[cat].forEach((ti, i) => add('l' + cat + (i + 1), G[cat], `Stufe ${i + 1}: ${ti}`, solveItem(cat, i + 1))));
+  return B;
+})();
+
+</script>
+
+
+<!-- GS-PRUEFUNG START -->
+<script>
+/* Anmeldung für Ticket/Test bereitstellen (Seiten mit CONFIG/ST) */
+if (typeof Cloud === 'undefined' && typeof ST !== 'undefined' && typeof SERVER_ID !== 'undefined') window.Cloud = {
+  active: () => !!(typeof SERVER_URL !== 'undefined' && SERVER_URL && ST && ST.user && ST.user.u && ST.user.pin && !ST.user.guest),
+  user: () => ({ u: ST.user.u, p: ST.user.pin, s: SERVER_ID, name: ST.user.name, voll: ST.user.name, klasse: ST.user.klasse || '' })
+};
+if (typeof APP_ID === 'undefined' && typeof CONFIG !== 'undefined' && CONFIG.APP_ID) window.APP_ID = CONFIG.APP_ID;
+</script>
+<script>
 /* =====================================================================
-   🎫 EINGANGSTICKET (Version 1)
+   🎫 EINGANGSTICKET (Version 2 – gleich auf allen Übungsseiten)
    Lehrkräfte (Klasse mit „LK“) starten ein Ticket für eine Klasse. Die Schüler:innen müssen
    zuerst die Ticket-Fragen lösen, dann geht die Seite auf. Jede:r bekommt eigene Zahlen.
    Braucht Code.gs ab Version 5.4 – mit älteren Versionen bleibt alles wie bisher (kein Ticket).
@@ -1639,8 +1675,8 @@ const Ticket = (function () {
   let me = null, server = true, cur = null, ov = null, pollT = null, teach = false, lastTicket = null;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const bank = () => window.TICKET_BANK || [];
-  const item = id => bank().find(b => b.id === id);
-  const app = () => (typeof APP_ID !== 'undefined' ? APP_ID : '');
+  const item = id => bank().find(b => b.id === String(id).replace(/__\d+$/, ''));
+  const app = () => { try { if (typeof APP_ID !== 'undefined' && APP_ID) return APP_ID; } catch (e) { } try { if (typeof CONFIG !== 'undefined' && CONFIG.APP_ID) return CONFIG.APP_ID; } catch (e) { } return ''; };
   const lsKey = () => 'ticket|' + app() + '|' + (me && me.u) + '|' + (cur && cur.id);
   const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
@@ -1781,18 +1817,25 @@ const Ticket = (function () {
       const groups = [...new Set(bank().map(b => b.grp))];
       h += `<h3>Neues Ticket</h3><div class="tk-lbl">Für welche Klasse(n)?</div><div class="tk-chips">${(r.klassen || []).map(k => `<label class="tk-chip"><input type="checkbox" name="tkK" value="${esc(k)}"> ${esc(k)}</label>`).join('') || '<i>Keine Klassen gefunden.</i>'}</div>
         <div class="tk-lbl">Welche Fragen? <span class="tk-en">Jede:r bekommt eigene Zahlen bzw. eine eigene Reihenfolge.</span></div>
-        ${groups.map(g => `<div class="tk-grp"><b>${esc(g)}</b>${bank().filter(b => b.grp === g).map(b => `<label class="tk-fr"><input type="checkbox" name="tkF" value="${b.id}"> ${esc(b.title)}</label>`).join('')}</div>`).join('')}
+        ${(window.TICKET_COUNTS !== false) ? '<div class="tk-en" style="margin:4px 0 8px">Wähle bei jedem Aufgabentyp, <b>wie viele</b> Aufgaben davon ins Ticket sollen (0 = keine).</div>' : ''}
+        ${groups.map(g => `<div class="tk-grp"><b>${esc(g)}</b>${bank().filter(b => b.grp === g).map(b => (window.TICKET_COUNTS !== false)
+          ? `<label class="tk-fr tk-cnt"><select name="tkN" data-id="${b.id}">${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}">${n}</option>`).join('')}</select> ${esc(b.title)}</label>`
+          : `<label class="tk-fr"><input type="checkbox" name="tkF" value="${b.id}"> ${esc(b.title)}</label>`).join('')}</div>`).join('')}
+        ${(window.TICKET_COUNTS !== false) ? '<div class="tk-stat" id="tkSum">0 Aufgaben gewählt</div>' : ''}
         <div class="tk-lbl">Wie lange ist das Ticket aktiv?</div><select id="tkMin">${[10, 15, 20, 30, 45, 60, 90].map(m => `<option value="${m}"${m === 20 ? ' selected' : ''}>${m} Minuten</option>`).join('')}</select>
         <div class="tk-row"><button class="tk-btn" type="button" id="tkStart">▶ Ticket starten</button><button class="tk-btn tk-sec" type="button" id="tkTry">🧪 Selbst ausprobieren</button><span class="tk-stat" id="tkMsg"></span></div>`;
       if (t) h += `<details class="tk-old"><summary>Letztes Ticket (${new Date(t.start).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}) – Ergebnisse</summary>${liveHtml(r, false)}</details>`;
     }
     h += '</div>'; tp.innerHTML = h;
     tp.querySelector('#tkTx').onclick = teachClose;
-    const sel = () => ({ klassen: [...tp.querySelectorAll('input[name=tkK]:checked')].map(x => x.value), fragen: [...tp.querySelectorAll('input[name=tkF]:checked')].map(x => x.value) });
+    const sel = () => ({ klassen: [...tp.querySelectorAll('input[name=tkK]:checked')].map(x => x.value),
+      fragen: [...tp.querySelectorAll('input[name=tkF]:checked')].map(x => x.value).concat([...tp.querySelectorAll('select[name=tkN]')].flatMap(x => Array.from({ length: +x.value }, (_, k) => x.dataset.id + (k ? '__' + (k + 1) : '')))) });
+    tp.querySelectorAll('select[name=tkN]').forEach(x => x.onchange = () => { const n = sel().fragen.length, e = tp.querySelector('#tkSum'); if (e) e.innerHTML = n + ' Aufgabe' + (n === 1 ? '' : 'n') + ' gewählt' + (n > 20 ? ' – <b style="color:#b91c1c">höchstens 20 möglich!</b>' : ''); x.closest('label').classList.toggle('tk-on', +x.value > 0); });
     const s = tp.querySelector('#tkStart');
     if (s) s.onclick = async () => {
       const v = sel(), m = tp.querySelector('#tkMsg');
       if (!v.klassen.length || !v.fragen.length) { m.textContent = '⚠️ Bitte mindestens eine Klasse und eine Frage wählen.'; return; }
+      if (v.fragen.length > 20) { m.textContent = '⚠️ Höchstens 20 Aufgaben pro Ticket.'; return; }
       s.disabled = true; m.textContent = '⏳ …';
       try { const q = await call({ action: 'ticketStart', cfg: { klassen: v.klassen, fragen: v.fragen, minuten: +tp.querySelector('#tkMin').value, titel: document.title } }); if (!q.ok) { m.textContent = '❌ ' + (q.err || 'Fehler'); s.disabled = false; return; } } catch (e) { m.textContent = '❌ Keine Verbindung.'; s.disabled = false; return; }
       teachRender();
@@ -1816,7 +1859,7 @@ const Ticket = (function () {
       const p = rs.length ? Math.round(first / rs.length * 100) : 0, avg = solved.length ? (solved.reduce((a, q) => a + q[0], 0) / solved.length) : 0;
       const wr = {}; rs.forEach(q => String(q[2] || '').split(' | ').filter(Boolean).forEach(w => wr[w] = (wr[w] || 0) + 1));
       const top = Object.entries(wr).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([w, c]) => `${esc(w)} (${c}×)`).join(', ');
-      h += `<tr><td style="text-align:left">${i + 1}. ${esc(b ? b.title : f)}</td><td><div class="tk-bar"><i style="width:${p}%"></i></div>${rs.length ? p + ' %' : '–'}</td><td>${avg ? fmt(avg, 1) : '–'}</td><td class="tk-small">${top || '–'}</td></tr>`;
+      h += `<tr><td style="text-align:left">${i + 1}. ${esc(b ? b.title : f)}${/__\d+$/.test(f) ? ' (' + String(f).split('__').pop() + ')' : ''}</td><td><div class="tk-bar"><i style="width:${p}%"></i></div>${rs.length ? p + ' %' : '–'}</td><td>${avg ? fmt(avg, 1) : '–'}</td><td class="tk-small">${top || '–'}</td></tr>`;
     });
     h += '</table>';
     h += `<h3>Schüler:innen</h3><table class="tk-tab tk-names"><tr><th>Name</th><th>Klasse</th><th>Status</th><th>Versuche</th><th>Fehlversuche</th><th>Zeit</th><th>👀</th></tr>` +
@@ -1841,6 +1884,7 @@ body.tk-lock{overflow:hidden}
 .tk-t{font-size:22px;font-weight:800}.tk-clk{font-weight:700;font-variant-numeric:tabular-nums}
 .tk-prev{font-size:13px;background:#fde68a;border-radius:8px;padding:2px 8px;margin-left:6px;vertical-align:middle}
 .tk-en{color:#64748b;font-style:italic;font-size:.9em}
+.tk-cnt select{font-size:16px;padding:2px 4px;margin-right:6px;border-radius:6px}.tk-cnt.tk-on{background:#dbeafe;border-radius:8px}
 .tk-q{border:2px solid #dde3ee;border-radius:14px;padding:10px 14px;margin:10px 0}
 .tk-q.ok{border-color:#86efac;background:#f0fdf4}.tk-q.bad{border-color:#fca5a5;background:#fff7f7}
 .tk-qn{font-size:13.5px;color:#64748b}.tk-qq{font-size:18px;margin:4px 0 8px}
@@ -1873,32 +1917,393 @@ body.tk-lock{overflow:hidden}
 
 </script>
 <script>
-/* 🎫 Ticket-Fragen: Lineare Gleichungen (jede:r eigene Zahlen) */
-window.TICKET_BANK = (function () {
-  const B = [], add = (id, grp, title, make) => B.push({ id, grp, title, make });
-  const sd = r => Math.floor(r() * 1e9) + 1, Pm = s => `<span class="math" style="font-size:1.25em;white-space:nowrap">${EQ.pretty(s)}</span>`;
-  const val = q => q.d === 1 ? q.n : q.n / q.d;
-  const solveItem = (cat, lv) => r => { const t = EQ.gen(cat, lv, sd(r)), s = EQ.solve(t);
-    return { kind: 'num', q: `Löse die Gleichung: ${Pm(t.eq)}<br><small>Rechne im Heft – mit Befehlsstrich, Wirkungszeile und Vereinfachen.</small>`, pre: 'x =', a: val(t.sol), unit: '', tol: .001,
-      hint: `Prüfe deine Rechnung. Der erste Befehl ist hier <b>${EQ.prettyCmd(s[0].cmd)}</b>. Mach am Ende die Probe.` }; };
-  const L = { Z: ['x + a = b', 'a · x = b', 'ax + b = c', 'x auf beiden Seiten', 'mit negativen Zahlen'], K: ['a(x + b) = c', 'a(x + b) = cx + d', 'Klammern auf beiden Seiten', 'Minus vor der Klammer', 'Glieder zusammenfassen', 'zwei Klammern'],
-    B: ['Bruch vor x', 'x/a + b = c', 'Brüche auf einer Seite', 'Brüche auf beiden Seiten', 'Bruch vor der Klammer'], D: ['0,2x = 0,4', 'Dezimalzahl + Zahl', 'Dezimalzahlen auf beiden Seiten', 'zwei Nachkommastellen'] };
-  const G = { Z: 'Lösen: ganze Zahlen', K: 'Lösen: Klammern', B: 'Lösen: Brüche', D: 'Lösen: Dezimalzahlen' };
-  add('lP', 'Grundlagen', 'Probe: Ist die Zahl eine Lösung?', r => { const t = EQ.gen('Z', 3, sd(r)), s = val(t.sol), c = r() < .5 ? s : s + [-2, -1, 1, 2][Math.floor(r() * 4)];
-    return { kind: 'mc', q: `Ist <b>x = ${String(c).replace('-', '−')}</b> eine Lösung von ${Pm(t.eq)}?`, opts: ['Ja, das ist eine Lösung.', 'Nein, das ist keine Lösung.'], c: c === s ? 0 : 1,
-      hint: 'Setze die Zahl für x ein. Rechne die linke und die rechte Seite aus. Kommt das Gleiche heraus?' }; });
-  add('lC', 'Grundlagen', 'Welcher Befehl? (Gegenoperation)', r => { const t = EQ.gen('Z', 1 + Math.floor(r() * 3), sd(r)), c = EQ.solve(t)[0].cmd.replace(/^\|\s*/, ''), C = EQ.parseCmd(c);
-    const v = C.raw, ab = v.replace(/[()\-]/g, ''), n = /x/.test(v) ? (v.replace('x', '') || '1') : v;
-    let alt = { '-': ['+' + v, ':' + n, '·' + n], '+': ['-' + v, ':' + n, '·' + n], ':': ['·' + v, '-' + ab, '+' + ab], '·': [':' + v, '-' + v, '+' + v] }[C.op];
-    const opts = [c].concat(alt.filter(x => x !== c)).slice(0, 4).map(x => '| ' + EQ.prettyCmd(x));
-    return { kind: 'mc', q: `Welchen Befehl schreibst du hinter den Strich? ${Pm(t.eq)}`, opts, c: 0, hint: 'Nimm die Gegenoperation: aus +3 wird −3, aus ·2 wird :2. Zuerst kommt das Glied mit + oder − weg.' }; });
-  Object.keys(L).forEach(cat => L[cat].forEach((ti, i) => add('l' + cat + (i + 1), G[cat], `Stufe ${i + 1}: ${ti}`, solveItem(cat, i + 1))));
-  return B;
+/* =====================================================================
+   📝 TEST (Version 1) – gleich auf allen Übungsseiten
+   Lehrkräfte (Klasse mit „LK“) starten einen Test für Klassen:
+     – Fragen auswählen (aus window.TICKET_BANK, mit Lösung zur Kontrolle),
+     – Dauer (geschätzt, änderbar) und Gewicht für die Lernstand-Karte,
+     – beim Start entsteht ein neuer 4-stelliger Entsperr-Code.
+   Schüler:innen: zuerst die Regeln lesen und zustimmen, dann schreiben.
+     – Jede:r hat eine eigene Reihenfolge, eigene Zahlen, gemischte Antworten.
+     – Uhr oben rechts, blinkt rot in den letzten 10 % (bzw. 2 Minuten).
+     – Seite verlassen → Bildschirm gesperrt, nur der Code der Lehrkraft entsperrt.
+     – „Abgeben“ (oder Zeit um → automatisch). Danach zurück zur Lernseite.
+     – Ergebnis erst, wenn alle fertig sind oder die Lehrkraft freigibt.
+   Braucht Code.gs ab Version 5.5 – mit älteren Versionen passiert nichts.
+   ===================================================================== */
+const Pruefung = (function () {
+  'use strict';
+  const POLL_MS = 20000, POLL_TEST_MS = 10000;
+  let me = null, server = true, teach = false, info = null, st = null, ov = null, lockOv = null, resOv = null, clkT = null, offset = 0, pollT = null, preview = false;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const strip = s => String(s == null ? '' : s).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const bank = () => window.TICKET_BANK || [];
+  const baseId = id => String(id).replace(/__\d+$/, '');
+  const item = id => bank().find(b => b.id === baseId(id));
+  const app = () => { try { if (typeof APP_ID !== 'undefined' && APP_ID) return APP_ID; } catch (e) { } try { if (typeof CONFIG !== 'undefined' && CONFIG.APP_ID) return CONFIG.APP_ID; } catch (e) { } return (window.GS_KOPF_CFG || {}).app || ''; };
+  const name = () => window.GS_SEITEN_NAME || document.title;
+  const lsKey = () => 'test|' + app() + '|' + (me && me.u) + '|' + (info && info.id);
+  const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+  function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+  const newSeed = () => (Math.random() * 4e9) >>> 0;
+  const num = x => (typeof Ticket !== 'undefined' && Ticket.num) ? Ticket.num(x) : Number(String(x).replace(',', '.'));
+  const fmtZ = x => { if (!isFinite(x)) return '–'; const r = Math.round(x * 1e6) / 1e6; return String(r).replace('.', ','); };
+  const now = () => Date.now() + offset;
+  const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+  /* ---------- Aufgaben bauen (gleich für Schüler:in, Ergebnis und Lehrkraft) ---------- */
+  function build(q) {
+    const b = item(q.qid); if (!b) return null;
+    let t; try { t = b.make(rng(q.seed)); } catch (e) { return null; }
+    if (!t) return null;
+    t = Object.assign({}, t); t.title = b.title;
+    if (t.kind === 'mc') { const r = rng(q.seed + 7), o = t.opts.map((_, i) => i); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const x = o[i]; o[i] = o[j]; o[j] = x; } t.ord = o; }
+    return t;
+  }
+  function richtig(t, ans) {
+    if (ans == null || ans === '') return false;
+    if (t.kind === 'mc') return Number(ans) === t.c;
+    const v = num(ans); if (!isFinite(v)) return false;
+    const tol = t.tol == null ? 0.01 : t.tol;
+    return Math.abs(v - t.a) <= Math.max(Math.abs(t.a) * tol, t.tolAbs || 1e-9);
+  }
+  function loesung(t) {
+    if (t.kind === 'mc') return t.opts[t.c];
+    return (t.pre ? strip(t.pre) + ' ' : '') + (t.dec != null ? Number(t.a).toFixed(t.dec).replace('.', ',') : fmtZ(t.a)) + (t.unit ? ' ' + strip(t.unit) : '');
+  }
+  function schaetzMin(id) { const b = item(id); if (!b) return 1; if (b.min) return b.min; const t = build({ qid: id, seed: 12345 }); return t && t.kind === 'mc' ? 1 : 2; }
+
+  /* ---------- Server ---------- */
+  async function call(body) {
+    const u = me; if (!u) throw new Error('login');
+    const r = await fetch('https://script.google.com/macros/s/' + u.s + '/exec', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ u: u.u, p: u.p, app: app(), titel: name(), link: location.origin + location.pathname }, body)), redirect: 'follow' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }
+  async function poll() {
+    if (!me || !server || preview) return;
+    try {
+      const r = await call({ action: 'test' });
+      if (!r.ok) { if (r.err === 'aktion') server = false; return; }
+      if (r.jetzt) offset = r.jetzt - Date.now();
+      teach = !!r.lehrer; showTeachBtn();
+      if (teach) return;
+      const t = r.test;
+      if (!t) { if (ov && st && !st.abgegeben) close(); return; }
+      info = t; st = lsGet(lsKey());
+      const fertig = r.status === 'abgegeben' || r.status === 'Zeit um' || (st && st.abgegeben);
+      if (st && st.abgegeben && !st.gesendet && t.laeuft !== undefined) senden();       // Abgabe noch nicht angekommen
+      if (t.laeuft && !fertig) { if (!ov) start(); return; }
+      if (ov && !fertig && !t.laeuft) { abgeben(true); return; }                        // Lehrkraft hat beendet
+      if (fertig && r.frei && r.ergebnis && !(st && st.gesehen)) zeigeErgebnis(r.ergebnis);
+    } catch (e) { }
+  }
+
+  /* ---------- Schüler:innen ---------- */
+  function neuerStand() {
+    const fr = info.fragen.filter(item);
+    const s0 = newSeed(), r = rng(s0), qs = fr.map(id => ({ qid: id, seed: newSeed() }));
+    for (let i = qs.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const x = qs[i]; qs[i] = qs[j]; qs[j] = x; }
+    return { qs, ans: {}, ok: false, gesperrt: false, sperren: 0, away: 0, start: 0, abgegeben: false };
+  }
+  function save() { if (!preview && st) lsSet(lsKey(), st); }
+  function start() {
+    if (!st || !st.qs) st = neuerStand();
+    save();
+    if (!st.ok) intro(); else schreiben();
+  }
+  function frame(id) { let d = document.getElementById(id); if (!d) { d = document.createElement('div'); d.id = id; document.body.appendChild(d); } return d; }
+  function intro() {
+    ov = frame('txOv'); document.body.classList.add('tx-on');
+    const n = st.qs.length, min = info.minuten || Math.round((info.bis - info.start) / 60000);
+    ov.innerHTML = `<div class="tx-box"><div class="tx-t">📝 Test${info.titel ? ': ' + esc(info.titel) : ''}${preview ? ' <span class="tx-prev">Vorschau</span>' : ''}</div>
+      <p>Lies die Regeln genau. <span class="tx-en">(read the rules carefully)</span></p>
+      <ul class="tx-rules">
+        <li>⏱ Du hast <b>${min} Minuten</b> für <b>${n} ${n === 1 ? 'Aufgabe' : 'Aufgaben'}</b>. Die Uhr ist oben rechts. <span class="tx-en">(time limit)</span></li>
+        <li>🔀 Jede:r hat eine <b>eigene Reihenfolge</b> und <b>eigene Zahlen</b>.</li>
+        <li>🔒 <b>Wenn du die Seite oder die App verlässt, wird der Bildschirm gesperrt.</b> Nur deine Lehrkraft kann ihn mit einem <b>Code</b> wieder öffnen. Die Zeit läuft weiter. <span class="tx-en">(leaving locks the screen – only your teacher can unlock it)</span></li>
+        <li>📤 Am Ende tippst du auf <b>„Abgeben“</b>. Wenn die Zeit um ist, wird <b>automatisch</b> abgegeben. <span class="tx-en">(submit / automatic submit)</span></li>
+        <li>📊 Dein <b>Ergebnis</b> siehst du, wenn <b>alle fertig</b> sind. Dann kommt eine Nachricht auf dieser Seite. <span class="tx-en">(results when everybody is finished)</span></li>
+      </ul>
+      <label class="tx-ok"><input type="checkbox" id="txOk"> Ich habe die Regeln verstanden und bin einverstanden. <span class="tx-en">(I understand and agree)</span></label>
+      <div class="tx-row"><button class="tx-btn" id="txGo" type="button" disabled>▶ Test beginnen</button>${preview ? '<button class="tx-btn tx-sec" id="txX" type="button">✖ Vorschau schließen</button>' : ''}</div></div>`;
+    const ok = ov.querySelector('#txOk'), go = ov.querySelector('#txGo');
+    ok.onchange = () => { go.disabled = !ok.checked; };
+    go.onclick = () => { st.ok = true; st.start = now(); save(); if (!preview) call({ action: 'testBeginn', tid: info.id }).catch(() => { }); schreiben(); };
+    const x = ov.querySelector('#txX'); if (x) x.onclick = close;
+  }
+  function schreiben() {
+    ov = frame('txOv'); document.body.classList.add('tx-on');
+    const n = st.qs.length;
+    let h = `<div class="tx-box"><div class="tx-t">📝 Test${info.titel ? ': ' + esc(info.titel) : ''}${preview ? ' <span class="tx-prev">Vorschau</span>' : ''}</div>
+      <p class="tx-en">Schreibe Zahlen mit Komma, z. B. 4,5. Deine Antworten werden automatisch gespeichert. (answers are saved automatically)</p>`;
+    st.qs.forEach((q, i) => {
+      const t = build(q); if (!t) return;
+      const a = st.ans[i];
+      h += `<div class="tx-q"><div class="tx-qn">Aufgabe ${i + 1} von ${n}</div><div class="tx-qq">${t.q}</div>`;
+      if (t.kind === 'mc') h += `<div class="tx-opts">${t.ord.map(k => `<label class="tx-opt"><input type="radio" name="tx${i}" value="${k}"${String(a) === String(k) ? ' checked' : ''}> <span>${t.opts[k]}</span></label>`).join('')}</div>`;
+      else h += `<div class="tx-in">${t.pre ? `<span>${t.pre}</span>` : ''}<input type="text" inputmode="decimal" autocomplete="off" data-i="${i}" value="${esc(a == null ? '' : a)}" placeholder="Zahl">${t.unit ? `<span>${t.unit}</span>` : ''}</div>`;
+      h += '</div>';
+    });
+    h += `<div class="tx-row"><button class="tx-btn" id="txAb" type="button">📤 Abgeben</button><span class="tx-stat" id="txStat"></span></div></div>`;
+    ov.innerHTML = h;
+    ov.querySelectorAll('input[type=radio]').forEach(x => x.onchange = () => { st.ans[+x.name.slice(2)] = x.value; save(); stat(); });
+    ov.querySelectorAll('input[data-i]').forEach(x => x.oninput = () => { st.ans[+x.dataset.i] = x.value; save(); stat(); });
+    ov.querySelector('#txAb').onclick = () => {
+      const b = ov.querySelector('#txAb'), offen = n - Object.keys(st.ans).filter(k => String(st.ans[k]).trim() !== '').length;
+      if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = offen ? `⚠️ ${offen} ${offen === 1 ? 'Aufgabe ist' : 'Aufgaben sind'} leer. Trotzdem abgeben?` : '✅ Wirklich abgeben? Nochmal tippen'; return; }
+      abgeben(false);
+    };
+    stat(); uhr(); if (clkT) clearInterval(clkT); clkT = setInterval(uhr, 500);
+    if (st.gesperrt) sperren(false);
+  }
+  function stat() { const s = ov && ov.querySelector('#txStat'); if (s) { const k = Object.keys(st.ans).filter(k => String(st.ans[k]).trim() !== '').length; s.textContent = `${k} von ${st.qs.length} beantwortet`; } }
+  function uhr() {
+    if (!info || !st || st.abgegeben) return;
+    let c = document.getElementById('txClk');
+    if (!c) { c = document.createElement('div'); c.id = 'txClk'; document.body.appendChild(c); }
+    const rest = info.bis - now(), ges = Math.max(60000, info.bis - info.start);
+    c.textContent = '⏱ ' + mmss(rest);
+    c.className = rest < Math.max(ges * 0.1, 60000) ? 'tx-knapp' : '';
+    if (rest <= 0) abgeben(true);
+  }
+  function auswerten() {
+    let punkte = 0;
+    const antworten = st.qs.map((q, i) => { const t = build(q), a = st.ans[i] == null ? '' : String(st.ans[i]), ok = !!(t && richtig(t, a)); if (ok) punkte++; return { qid: q.qid, seed: q.seed, a: a.slice(0, 60), ok: ok ? 1 : 0 }; });
+    return { punkte, max: st.qs.length, antworten };
+  }
+  async function senden() {
+    if (preview || !st || !info) return;
+    const e = auswerten();
+    try {
+      const r = await call({ action: 'testAbgabe', tid: info.id, res: Object.assign(e, { zeit: !!st.zeitUm, sek: Math.round(((st.ende || now()) - (st.start || info.start)) / 1000), away: st.away }) });
+      if (r.ok || r.err === 'spaet' || r.err === 'test') { st.gesendet = true; save(); }
+    } catch (x) { }
+  }
+  function abgeben(zeitUm) {
+    if (!st || st.abgegeben) return;
+    st.abgegeben = true; st.zeitUm = !!zeitUm; st.ende = now(); save();
+    senden();
+    const e = auswerten(); close();
+    if (preview) { zeigeErgebnis(e, true); return; }
+    toast(zeitUm ? '⏰ Die Zeit ist um. Deine Antworten wurden abgegeben.' : '✅ Abgegeben!', 'Dein Ergebnis siehst du, wenn alle fertig sind. <span class="tx-en">(results when everybody is finished)</span>');
+  }
+  function close() {
+    [ov, lockOv].forEach(x => x && x.remove()); ov = null; lockOv = null;
+    const c = document.getElementById('txClk'); if (c) c.remove();
+    document.body.classList.remove('tx-on'); if (clkT) clearInterval(clkT); clkT = null;
+    if (preview) { preview = false; info = null; st = null; }
+  }
+  function toast(t, sub) {
+    const d = document.createElement('div'); d.className = 'tx-toast'; d.innerHTML = `<div class="tx-box"><div class="tx-t">${t}</div><p>${sub}</p><div class="tx-row"><button class="tx-btn" type="button">OK</button></div></div>`;
+    d.querySelector('button').onclick = () => d.remove(); document.body.appendChild(d);
+  }
+
+  /* ---------- Sperre beim Verlassen ---------- */
+  function sperren(neu) {
+    if (!st || st.abgegeben) return;
+    if (neu) { st.gesperrt = true; st.sperren++; st.away++; save(); if (!preview) call({ action: 'testSperre', tid: info.id, away: st.away }).catch(() => { }); }
+    lockOv = frame('txLock');
+    lockOv.innerHTML = `<div class="tx-box tx-red"><div class="tx-t">🔒 Gesperrt</div>
+      <p>Du hast die Seite verlassen. Deine <b>Lehrkraft</b> muss den <b>Code</b> eingeben. Die Zeit läuft weiter. <span class="tx-en">(you left the page – your teacher must enter the code)</span></p>
+      ${preview ? '<p class="tx-prev">Vorschau: Der Code ist 0000.</p>' : ''}
+      <div class="tx-row"><input id="txCode" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"><button class="tx-btn" id="txUn" type="button">🔓 Entsperren</button></div>
+      <div class="tx-stat" id="txMsg"></div></div>`;
+    const go = async () => {
+      const c = lockOv.querySelector('#txCode').value.trim(), m = lockOv.querySelector('#txMsg');
+      if (!/^\d{4}$/.test(c)) { m.textContent = 'Der Code hat 4 Ziffern.'; return; }
+      m.textContent = '⏳ …';
+      let ok = false, err = '';
+      if (preview) ok = c === '0000';
+      else { try { const r = await call({ action: 'testEntsperren', tid: info.id, code: c }); ok = r.ok; err = r.err; } catch (e) { err = 'netz'; } }
+      if (!ok) { m.textContent = err === 'netz' ? '❌ Keine Verbindung – nochmal versuchen.' : err === 'zuviele' ? '❌ Zu viele falsche Codes. Bitte 5 Minuten warten.' : '❌ Falscher Code.'; lockOv.querySelector('#txCode').value = ''; return; }
+      st.gesperrt = false; save(); if (lockOv) lockOv.remove(); lockOv = null;
+    };
+    lockOv.querySelector('#txUn').onclick = go;
+    lockOv.querySelector('#txCode').onkeydown = e => { if (e.key === 'Enter') go(); };
+  }
+  let wegT = 0;
+  function weg() { if (ov && st && st.ok && !st.abgegeben && !st.gesperrt) { clearTimeout(wegT); wegT = setTimeout(() => { if (document.visibilityState === 'hidden' || !document.hasFocus()) sperren(true); }, 400); } }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') weg(); else { poll(); if (st && st.gesperrt && ov && !lockOv) sperren(false); } });
+  window.addEventListener('blur', weg);
+
+  /* ---------- Ergebnis (nach der Freigabe) ---------- */
+  function zeigeErgebnis(e, vorschau) {
+    if (resOv) return;
+    resOv = frame('txRes');
+    const an = e.antworten || [], pz = e.max ? Math.round(e.punkte / e.max * 100) : 0;
+    let h = `<div class="tx-box"><div class="tx-t">📊 Dein Test-Ergebnis${info && info.titel ? ': ' + esc(info.titel) : ''}</div>
+      <p class="tx-big"><b>${e.punkte} von ${e.max} Punkten</b> (${pz} %)</p>`;
+    const falsch = an.filter(x => !x.ok);
+    h += falsch.length ? `<p>Diese Aufgaben waren nicht richtig. Schau dir die Lösung an: <span class="tx-en">(check the solutions)</span></p>` : '<p>🎉 Alles richtig!</p>';
+    an.forEach((x, i) => {
+      if (x.ok) return; const t = build({ qid: x.qid, seed: x.seed }); if (!t) return;
+      const deine = x.a === '' ? '<i>keine Antwort</i>' : t.kind === 'mc' ? (t.opts[+x.a] != null ? t.opts[+x.a] : esc(x.a)) : esc(x.a);
+      const why = t.kind === 'mc' && x.a !== '' && t.why && t.why[+x.a] ? t.why[+x.a] : t.hint || '';
+      h += `<div class="tx-q tx-bad"><div class="tx-qq">${t.q}</div><div>Deine Antwort: ${deine}</div><div class="tx-sol">✅ Richtig: <b>${t.kind === 'mc' ? t.opts[t.c] : esc(loesung(t))}</b></div>${why ? `<div class="tx-hint">💡 ${why}</div>` : ''}</div>`;
+    });
+    h += `<div class="tx-row"><button class="tx-btn" id="txRx" type="button">Schließen</button></div></div>`;
+    resOv.innerHTML = h;
+    resOv.querySelector('#txRx').onclick = () => { if (st && !vorschau) { st.gesehen = true; save(); } else if (!vorschau && info && me) { lsSet(lsKey(), Object.assign(lsGet(lsKey()) || {}, { gesehen: true, abgegeben: true, gesendet: true })); } resOv.remove(); resOv = null; };
+  }
+
+  /* ---------- Lehrkraft ---------- */
+  let tp = null, liveT = null, minHand = false;
+  function showTeachBtn() {
+    let b = document.getElementById('txTeach');
+    if (!teach) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('button'); b.id = 'txTeach'; b.type = 'button'; b.textContent = '📝 Test'; b.onclick = teachOpen; document.body.appendChild(b); }
+  }
+  async function teachOpen() { tp = frame('txTp'); tp.innerHTML = '<div class="tx-box tx-wide"><p>⏳ Lade …</p></div>'; minHand = false; await teachRender(); }
+  function teachClose() { if (tp) tp.remove(); tp = null; clearInterval(liveT); liveT = null; }
+  async function teachRender() {
+    let r; try { r = await call({ action: 'testLive' }); } catch (e) { r = { ok: false, err: 'netz' }; }
+    if (!tp) return;
+    if (!r.ok) { tp.innerHTML = `<div class="tx-box tx-wide"><div class="tx-t">📝 Test</div><p>${r.err === 'aktion' ? 'Dafür braucht der Server die neue <b>Code.gs (Version 5.5)</b>.' : r.err === 'lehrer' ? 'Nur Lehrkräfte (Klasse „LK“) können Tests starten.' : 'Keine Verbindung zum Server.'}</p><button class="tx-btn tx-sec" type="button" id="txTx">Schließen</button></div>`; tp.querySelector('#txTx').onclick = teachClose; return; }
+    if (r.jetzt) offset = r.jetzt - Date.now();
+    const t = r.test, laeuft = t && t.bis > now() && !t.beendet;
+    let h = `<div class="tx-box tx-wide"><div class="tx-head"><span class="tx-t">📝 Test · Lehrkraft</span><button class="tx-btn tx-sec" type="button" id="txTx">✖</button></div>`;
+    if (t && (laeuft || !r.frei)) h += live(r, laeuft);
+    else h += formular(r) + (t ? `<details class="tx-old"><summary>Letzter Test: ${esc(t.titel || '')} (${new Date(t.start).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}) – Ergebnisse</summary>${live(r, false)}</details>` : '');
+    h += '</div>';
+    const scroll = tp.scrollTop; tp.innerHTML = h; tp.scrollTop = scroll;
+    tp.querySelector('#txTx').onclick = teachClose;
+    verdrahten(r, t, laeuft);
+    clearInterval(liveT); if (t && (laeuft || !r.frei)) liveT = setInterval(() => { if (tp && !tp.querySelector('input:focus,select:focus')) teachRender(); }, 8000);
+  }
+  function formular(r) {
+    const groups = [...new Set(bank().map(b => b.grp))];
+    const heute = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+    const kurz = String(name()).replace(/^(Physik|Mathematik)\s*[\d–-]+\s*:\s*/, '');
+    let h = `<h3>Neuen Test starten</h3>
+      <div class="tx-lbl">Für welche Klasse(n)?</div><div class="tx-chips">${(r.klassen || []).map(k => `<label class="tx-chip"><input type="checkbox" name="txK" value="${esc(k)}"> ${esc(k)}</label>`).join('') || '<i>Keine Klassen gefunden.</i>'}</div>
+      <div class="tx-lbl">Welche Aufgaben? <span class="tx-en">Wähle bei jedem Aufgabentyp, wie viele. Jede:r bekommt eigene Zahlen und eine eigene Reihenfolge. Darunter siehst du ein Beispiel mit Lösung.</span></div>`;
+    groups.forEach(g => {
+      h += `<div class="tx-grp"><b>${esc(g)}</b>`;
+      bank().filter(b => b.grp === g).forEach(b => {
+        const t = build({ qid: b.id, seed: 12345 });
+        h += `<div class="tx-fr"><label><select name="txN" data-id="${b.id}">${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}">${n}</option>`).join('')}</select> <b>${esc(b.title)}</b> <span class="tx-grey">(~${schaetzMin(b.id)} min)</span></label>
+          ${t ? `<div class="tx-bsp">Beispiel: ${esc(strip(t.q)).slice(0, 220)}${t.kind === 'mc' ? '<br>Antworten: ' + t.opts.map((o, k) => k === t.c ? '<b class="tx-rt">✔ ' + esc(strip(o)) + '</b>' : esc(strip(o))).join(' · ') : '<br><b class="tx-rt">✔ Lösung: ' + esc(loesung(t)) + '</b>'}</div>` : ''}</div>`;
+      });
+      h += '</div>';
+    });
+    if (!bank().length) h += '<p><i>Für diese Seite gibt es noch keine Aufgaben.</i></p>';
+    h += `<div class="tx-sum" id="txSum">0 Aufgaben gewählt</div>
+      <div class="tx-grid">
+        <label>⏱ Dauer (Minuten)<br><input type="number" id="txMin" min="1" max="240" value="10"></label>
+        <label>⚖️ Gewicht auf der Lernstand-Karte (%)<br><input type="number" id="txGew" min="0" max="100" value="10"></label>
+        <label style="flex:2">Titel<br><input type="text" id="txTit" value="${esc('Test ' + kurz + ' ' + heute)}"></label>
+      </div>
+      <div class="tx-row"><button class="tx-btn" type="button" id="txStart">▶ Test starten</button><button class="tx-btn tx-sec" type="button" id="txTry">🧪 Selbst ausprobieren</button><span class="tx-stat" id="txMsg"></span></div>`;
+    return h;
+  }
+  function auswahl() { return [...tp.querySelectorAll('select[name=txN]')].flatMap(x => Array.from({ length: +x.value }, (_, k) => x.dataset.id + (k ? '__' + (k + 1) : ''))); }
+  function verdrahten(r, t, laeuft) {
+    const sum = () => { const f = auswahl(), m = f.reduce((a, id) => a + schaetzMin(id), 0), e = tp.querySelector('#txSum');
+      const vorschlag = Math.max(5, Math.ceil((m + 2) / 5) * 5);
+      if (e) e.innerHTML = `${f.length} ${f.length === 1 ? 'Aufgabe' : 'Aufgaben'} gewählt · geschätzt <b>${m} min</b> + 2 min Puffer → Vorschlag <b>${vorschlag} min</b>`;
+      const mi = tp.querySelector('#txMin'); if (mi && !minHand) mi.value = vorschlag; };
+    tp.querySelectorAll('select[name=txN]').forEach(x => x.onchange = () => { x.closest('.tx-fr').classList.toggle('tx-on', +x.value > 0); sum(); });
+    const mi = tp.querySelector('#txMin'); if (mi) mi.oninput = () => { minHand = true; };
+    const s = tp.querySelector('#txStart');
+    if (s) s.onclick = async () => {
+      const kl = [...tp.querySelectorAll('input[name=txK]:checked')].map(x => x.value), fr = auswahl(), m = tp.querySelector('#txMsg');
+      if (!kl.length || !fr.length) { m.textContent = '⚠️ Bitte mindestens eine Klasse und eine Aufgabe wählen.'; return; }
+      if (fr.length > 40) { m.textContent = '⚠️ Höchstens 40 Aufgaben.'; return; }
+      s.disabled = true; m.textContent = '⏳ …';
+      try {
+        const q = await call({ action: 'testStart', cfg: { klassen: kl, fragen: fr, minuten: +tp.querySelector('#txMin').value, gewicht: +tp.querySelector('#txGew').value, titel: tp.querySelector('#txTit').value } });
+        if (!q.ok) { m.textContent = '❌ ' + (q.err || 'Fehler'); s.disabled = false; return; }
+      } catch (e) { m.textContent = '❌ Keine Verbindung.'; s.disabled = false; return; }
+      teachRender();
+    };
+    const tr = tp.querySelector('#txTry');
+    if (tr) tr.onclick = () => {
+      const fr = auswahl(); if (!fr.length) { tp.querySelector('#txMsg').textContent = '⚠️ Bitte Aufgaben wählen.'; return; }
+      const min = +tp.querySelector('#txMin').value || 10;
+      preview = true; info = { id: 'vorschau', fragen: fr, start: now(), bis: now() + min * 60000, minuten: min, titel: tp.querySelector('#txTit').value }; st = neuerStand(); start();
+    };
+    const stp = tp.querySelector('#txStop');
+    if (stp) stp.onclick = async () => { if (stp.dataset.arm !== '1') { stp.dataset.arm = '1'; stp.textContent = '⚠️ Wirklich beenden? Nochmal klicken'; return; } await call({ action: 'testStop' }).catch(() => { }); teachRender(); };
+    const fg = tp.querySelector('#txFrei');
+    if (fg) fg.onclick = async () => { fg.disabled = true; await call({ action: 'testFreigeben' }).catch(() => { }); teachRender(); };
+    const big = tp.querySelector('#txBig'); if (big) big.onclick = () => tp.classList.toggle('tx-beamer');
+    sum();
+  }
+  function live(r, laeuft) {
+    const t = r.test, rows = r.rows || [], byU = Object.fromEntries(rows.map(x => [x.u, x]));
+    const sch = (r.schueler || []).slice().sort((a, b) => a.klasse.localeCompare(b.klasse) || a.name.localeCompare(b.name));
+    const ab = rows.filter(x => x.status === 'abgegeben' || x.status === 'Zeit um').length;
+    let h = '';
+    if (laeuft) h += `<div class="tx-live"><div class="tx-code">🔑 Entsperr-Code: <b>${esc(t.code)}</b></div>
+      <div>▶ <b>Läuft</b> für ${esc(t.klassen.join(', '))} · noch <b>${mmss(t.bis - now())}</b> · <b>${ab}</b> von ${sch.length} abgegeben</div>
+      <div class="tx-row"><button class="tx-btn tx-sec" type="button" id="txBig">🖥 Große Ansicht</button><button class="tx-btn tx-stop" type="button" id="txStop">⏹ Test beenden (alle geben ab)</button>
+      ${r.frei ? '' : '<button class="tx-btn" type="button" id="txFrei">📊 Ergebnisse jetzt freigeben</button>'}</div></div>`;
+    else h += `<div class="tx-live">${r.frei ? '📊 Die Ergebnisse sind <b>freigegeben</b>.' : `⏸ Test beendet. Ergebnisse noch nicht freigegeben. <button class="tx-btn" type="button" id="txFrei">📊 Ergebnisse freigeben</button>`}</div>`;
+    // pro Aufgabe (anonym)
+    const st2 = {};
+    rows.forEach(x => (x.antworten || []).forEach(a => { const k = baseId(a.qid); st2[k] = st2[k] || { n: 0, ok: 0 }; st2[k].n++; st2[k].ok += a.ok ? 1 : 0; }));
+    const ids = [...new Set(t.fragen.map(baseId))];
+    h += '<h3>Aufgaben</h3><table class="tx-tab"><tr><th>Aufgabe</th><th>richtig</th></tr>' + ids.map(id => { const b = item(id), x = st2[id], p = x && x.n ? Math.round(x.ok / x.n * 100) : null;
+      return `<tr><td style="text-align:left">${esc(b ? b.title : id)}</td><td><div class="tx-bar"><i style="width:${p || 0}%"></i></div>${p == null ? '–' : p + ' %'}</td></tr>`; }).join('') + '</table>';
+    h += `<h3>Schüler:innen</h3><table class="tx-tab tx-names"><tr><th>Name</th><th>Klasse</th><th>Status</th><th>Punkte</th><th>%</th><th>🔒</th><th>👀</th></tr>` +
+      sch.map(s => { const x = byU[s.u]; const stt = !x ? '<span class="tx-grey">nicht da</span>' : x.status === 'abgegeben' ? '✅ abgegeben' : x.status === 'Zeit um' ? '⏰ Zeit um' : '✏️ schreibt';
+        return `<tr><td style="text-align:left">${esc(s.name)}</td><td>${esc(s.klasse)}</td><td>${stt}</td><td>${x && x.max ? x.punkte + ' / ' + x.max : '–'}</td><td>${x && x.prozent !== '' && x.prozent != null ? x.prozent + ' %' : '–'}</td><td>${x && x.gesperrt ? x.gesperrt + '×' : ''}</td><td>${x && x.away ? x.away + '×' : ''}</td></tr>`; }).join('') + '</table>';
+    return h;
+  }
+
+  /* ---------- Start: wartet auf die Anmeldung ---------- */
+  function boot() {
+    const css = document.createElement('style'); css.textContent = `
+body.tx-on{overflow:hidden}
+#txOv,#txTp,#txLock,#txRes,.tx-toast{position:fixed;inset:0;z-index:9200;background:rgba(15,23,42,.92);overflow:auto;padding:24px 12px 60px;font-family:inherit}
+#txTp{z-index:9050;background:rgba(15,23,42,.7)}#txLock{z-index:9400;background:rgba(127,29,29,.96);display:flex;align-items:center;justify-content:center}
+#txRes,.tx-toast{z-index:9300;background:rgba(15,23,42,.75)}
+.tx-box{background:#fff;color:#1d2433;max-width:780px;margin:0 auto;border-radius:18px;padding:18px 22px;box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:17px;line-height:1.5}
+.tx-wide{max-width:1050px}.tx-red{border:6px solid #dc2626;text-align:center;max-width:480px}
+.tx-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tx-t{font-size:22px;font-weight:800;margin-bottom:6px}.tx-big{font-size:24px}
+.tx-prev{font-size:13px;background:#fde68a;border-radius:8px;padding:2px 8px;margin-left:6px;vertical-align:middle;font-weight:600}
+.tx-en{color:#64748b;font-style:italic;font-size:.9em}
+.tx-rules li{margin:6px 0}.tx-ok{display:flex;gap:8px;align-items:flex-start;background:#eef4ff;border-radius:10px;padding:10px 12px;margin:10px 0;cursor:pointer;font-weight:700}.tx-ok input{margin-top:5px;transform:scale(1.3)}
+.tx-q{border:2px solid #dde3ee;border-radius:14px;padding:10px 14px;margin:10px 0}.tx-bad{border-color:#fca5a5;background:#fff7f7}
+.tx-qn{font-size:13.5px;color:#64748b}.tx-qq{font-size:18px;margin:4px 0 8px}
+.tx-opt{display:flex;gap:8px;align-items:flex-start;border:1px solid #dde3ee;border-radius:10px;padding:6px 10px;margin:5px 0;cursor:pointer;background:#fff}.tx-opt input{margin-top:5px}
+.tx-in{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tx-in input{font-size:20px;padding:6px 10px;border:2px solid #cbd5e1;border-radius:10px;width:200px}
+.tx-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;justify-content:inherit}
+.tx-btn{background:#16a34a;color:#fff;border:0;border-radius:12px;padding:10px 18px;font-size:17px;font-weight:700;cursor:pointer}
+.tx-btn:disabled{opacity:.45;cursor:not-allowed}.tx-sec{background:#e5e9f2;color:#1d2433}.tx-stop{background:#dc2626}
+.tx-stat{color:#475569;font-size:15px}.tx-sol{color:#15803d}.tx-hint{background:#fff8e1;border-radius:8px;padding:6px 10px;margin-top:4px;font-size:15.5px}
+#txCode{font-size:28px;letter-spacing:10px;width:150px;text-align:center;padding:6px;border:3px solid #dc2626;border-radius:12px}
+#txClk{position:fixed;top:10px;right:10px;z-index:9500;background:#16325c;color:#fff;font:800 22px/1 system-ui,sans-serif;padding:10px 14px;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.35);font-variant-numeric:tabular-nums}
+#txClk.tx-knapp{background:#dc2626;animation:txBlink 1s steps(2,start) infinite}
+@keyframes txBlink{to{visibility:hidden}}
+.tx-lbl{font-weight:700;margin:12px 0 4px}.tx-chips{display:flex;flex-wrap:wrap;gap:6px}.tx-chip{border:1px solid #cbd5e1;border-radius:20px;padding:4px 12px;cursor:pointer}
+.tx-grp{border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px;margin:6px 0}.tx-fr{margin:6px 0;padding:4px 6px;border-radius:8px}.tx-fr.tx-on{background:#dbeafe}
+.tx-fr select{font-size:16px;padding:2px 4px;margin-right:4px;border-radius:6px}.tx-bsp{font-size:13.5px;color:#475569;margin:2px 0 0 52px}.tx-rt{color:#15803d}.tx-grey{color:#94a3b8}
+.tx-sum{background:#f1f5f9;border-radius:8px;padding:8px 12px;margin:10px 0}
+.tx-grid{display:flex;gap:12px;flex-wrap:wrap}.tx-grid label{flex:1;min-width:160px;font-weight:700;font-size:15px}.tx-grid input{width:100%;font-size:17px;padding:6px 8px;border:2px solid #cbd5e1;border-radius:8px;box-sizing:border-box}
+.tx-live{background:#ecfdf5;border-radius:12px;padding:12px 14px}.tx-code{font-size:26px;margin-bottom:4px}.tx-code b{letter-spacing:6px;color:#b91c1c}
+.tx-tab{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0 12px}.tx-tab th,.tx-tab td{border:1px solid #e2e8f0;padding:5px 8px;text-align:center}.tx-tab th{background:#f1f5f9}
+.tx-bar{height:10px;background:#e5e9f2;border-radius:6px;overflow:hidden;margin-bottom:2px}.tx-bar i{display:block;height:100%;background:#16a34a}
+.tx-old{margin-top:14px}#txTp.tx-beamer .tx-box{max-width:none;font-size:24px}#txTp.tx-beamer .tx-names{display:none}
+#txTeach{position:fixed;left:12px;bottom:62px;z-index:8000;background:#b45309;color:#fff;border:0;border-radius:999px;padding:10px 16px;font-weight:800;font-size:16px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
+@media print{#txOv,#txTp,#txLock,#txRes,#txTeach,#txClk{display:none!important}}`;
+    document.head.appendChild(css);
+    setInterval(() => {
+      const u = (typeof Cloud !== 'undefined' && Cloud.active && Cloud.active()) ? Cloud.user() : null;
+      if ((u && u.u) !== (me && me.u)) { me = u; if (!preview) close(); teach = false; showTeachBtn(); server = true; if (me) poll(); }
+    }, 1000);
+    pollT = setInterval(() => poll(), POLL_MS);
+    setInterval(() => { if (ov && st && !st.abgegeben) poll(); }, POLL_TEST_MS);        // im Test öfter fragen (Lehrkraft beendet?)
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  return { poll, _build: build, _richtig: richtig };
 })();
-
 </script>
-
-
+<!-- GS-PRUEFUNG ENDE -->
 <!-- GS-KOPF START -->
 <script>window.GS_KOPF_CFG = {"kopf": ".top > header", "titelEl": "h1", "rechts": ".hright", "el": {"punkte": "#hProg,#hInfo", "fehler": "#hWrong", "cloud": "#cloudStatus", "extra": "#hCalc,#hDfu", "speichern": "#hSave", "laden": "#hLoad", "ab": "#hOut"}, "app": "mathe7-lineare-gleichungen"};</script>
 <script>
