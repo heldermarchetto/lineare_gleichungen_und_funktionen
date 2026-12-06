@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lineare Gleichungen (Klasse 7)</title>
+<title>Mathematik 7: Lineare Gleichungen</title>
 <style>
 :root{--bg:#f4f6fb;--ink:#1d2433;--muted:#5b6475;--accent:#f2b705;--accent2:#2563eb;--ok:#16a34a;--bad:#dc2626;--line:#dde3ee}
 *{box-sizing:border-box}
@@ -219,6 +219,7 @@ const camActive = () => Date.now() < CAM_UNTIL && !(CAM_HID && Date.now() - CAM_
 
 /* ---------- Pop-up nach dem Zurückkommen: 👀 – wird gemeldet ---------- */
 function awayAlarm(sec, inTest) {
+  if (!inTest && !document.body.classList.contains('tk-lock')) return;   // still: nur in Tests und Eingangstickets melden (gezählt wird trotzdem)
   if (!document.getElementById('awayCss')) {
     const st = document.createElement('style'); st.id = 'awayCss';
     st.textContent = `#awayOv{position:fixed;inset:0;z-index:99999;background:rgba(60,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -1020,7 +1021,7 @@ if (typeof module !== 'undefined') module.exports = EQ;
 /* =====================================================================
    ⚖️ Lineare Gleichungen – Übungsseite (Klasse 7)
    ===================================================================== */
-const APP_ID = 'mathe7-lineare-gleichungen', TITEL = 'Lineare Gleichungen (Klasse 7)', LS_KEY = 'lg-state-v1';
+const APP_ID = 'mathe7-lineare-gleichungen', TITEL = 'Mathematik 7: Lineare Gleichungen', LS_KEY = 'lg-state-v1';
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 function h(tag, attrs = {}, html = '') { const e = document.createElement(tag); for (const k in attrs) { if (k === 'class') e.className = attrs[k]; else e.setAttribute(k, attrs[k]); } if (html) e.innerHTML = html; return e; }
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1896,5 +1897,154 @@ window.TICKET_BANK = (function () {
 })();
 
 </script>
+
+
+<!-- GS-KOPF START -->
+<script>window.GS_KOPF_CFG = {"kopf": ".top > header", "titelEl": "h1", "rechts": ".hright", "el": {"punkte": "#hProg,#hInfo", "fehler": "#hWrong", "cloud": "#cloudStatus", "extra": "#hCalc,#hDfu", "speichern": "#hSave", "laden": "#hLoad", "ab": "#hOut"}, "app": "mathe7-lineare-gleichungen"};</script>
+<script>
+/* =====================================================================
+   GSIS-Kopfleiste (gleich auf allen Übungsseiten)
+   – links der Name der Seite, rechts immer in derselben Reihenfolge:
+     👤 Name · ☁️ Speicher-Status · ⭐ Punkte · ❌ Fehler · Werkzeuge · 💾 Speichern · 📂 Laden · 🚪 Abmelden
+   – Die Knöpfe und Anzeigen der Seite bleiben dieselben (gleiche Funktion),
+     sie werden nur einheitlich angeordnet und gestaltet.
+   – Die Namen aller Seiten stehen hier zentral (NAMEN).
+   Einstellungen je Seite: window.GS_KOPF_CFG (steht direkt davor).
+   ===================================================================== */
+(function () {
+  'use strict';
+  var NAMEN = {
+    'physik7-elektrizitaet': 'Physik 7: Elektrizitätslehre',
+    'flaschenzug-ebene': 'Physik 8: Einfache Maschinen: Flaschenzug und schiefe Ebene',
+    'hebel-exp': 'Physik 8: Experiment: Das Hebelgesetz',
+    'physik9-motor-trafo': 'Physik 9: Generator, Elektromotor, Transformator',
+    'physik9-induktion': 'Physik 9: Magnetfeld & Induktion',
+    'physik12-franck-hertz-roentgen': 'Physik 12: Franck-Hertz und Röntgen',
+    'physik12-klausur-probeabitur': 'Physik 12: Klausur und Probeabitur',
+    'k5-geld-diagramme': 'Mathematik 5: Geld & Diagramme',
+    'k5-geometrie-ka': 'Mathematik 5: Vorbereitung auf die Klassenarbeit Geometrie',
+    'bruch-trainer': 'Mathematik 6: Bruch-Trainer',
+    'k6-dezimalzahlen': 'Mathematik 6: Rechnen mit Dezimalzahlen',
+    'kompetenzraster-geo-7': 'Mathematik 7: Geometrie: Ortslinien und Dreiecke',
+    'ortslinien-7': 'Mathematik 7: Geometrie: Ortslinien',
+    'ortslinien-7-zeichnen': 'Mathematik 7: Geometrie: Ortslinien zeichnen',
+    'mathe7-lineare-gleichungen': 'Mathematik 7: Lineare Gleichungen',
+    'rechentrainer': 'Mathematik 5-9: Rechentrainer'
+  };
+  var C = window.GS_KOPF_CFG || {};
+  var TITEL = NAMEN[C.app] || C.titel || document.title;
+  window.GS_SEITEN_NAME = TITEL;
+  try { document.title = TITEL; } catch (e) { }
+
+  var ROLLEN = ['wer', 'cloud', 'punkte', 'fehler', 'extra', 'speichern', 'laden', 'loeschen', 'ab'];
+  var css = document.createElement('style');
+  css.id = 'gs-kopf-css';
+  css.textContent = [
+    '.gs-kopf{max-width:none!important;width:auto!important;background:#16325c!important;color:#fff!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px 10px!important;padding:8px 14px!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;min-height:50px;box-sizing:border-box;font-family:inherit}',
+    '.gs-kopf .gs-titel{color:#fff!important;font-size:17px!important;font-weight:700!important;line-height:1.25!important;margin:0!important;padding:0!important;flex:0 1 auto!important;min-width:0;letter-spacing:0!important;cursor:pointer}',
+    '.gs-kopf .gs-titel small,.gs-kopf .gs-titel span{display:none!important}',
+    '.gs-kopf .gs-rechts{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px!important;margin:0 0 0 auto!important;padding:0!important;background:none!important;border:0!important;flex:0 1 auto!important;justify-content:flex-end}',
+    '.gs-kopf .gs-el{font-size:13.5px!important;font-weight:600!important;line-height:1.25!important;border-radius:999px!important;padding:5px 11px!important;margin:0!important;min-height:0!important;height:auto!important;box-shadow:none!important;white-space:nowrap;text-decoration:none!important;width:auto!important;transform:none!important;vertical-align:middle;letter-spacing:0!important}',
+    '.gs-kopf span.gs-el,.gs-kopf div.gs-el,.gs-kopf label.gs-el{background:rgba(255,255,255,.14)!important;color:#fff!important;border:1px solid rgba(255,255,255,.28)!important}',
+    '.gs-kopf button.gs-el{background:#fff!important;color:#16325c!important;border:1px solid #fff!important;cursor:pointer}',
+    '.gs-kopf button.gs-el:hover{background:#e6eefc!important}',
+    '.gs-kopf button.gs-el.gs-loeschen{background:#fff!important;color:#b42318!important}',
+    '.gs-kopf .gs-el *{font-size:inherit!important;font-weight:inherit!important;color:inherit!important;background:none!important;border:0!important;padding:0!important;margin:0!important;line-height:inherit!important;box-shadow:none!important;border-radius:0!important}',
+    '.gs-kopf .gs-el input{background:#fff!important;color:#16325c!important;border-radius:6px!important;padding:2px 6px!important;margin-left:4px!important;font-weight:400!important;width:150px!important}',
+    '.gs-kopf [hidden],.gs-kopf .hidden,.gs-kopf .gs-el:empty{display:none!important}',
+    '.gs-kopf .gs-wer{order:1}.gs-kopf .gs-cloud{order:2}.gs-kopf .gs-punkte{order:3}.gs-kopf .gs-fehler{order:4}.gs-kopf .gs-extra{order:5}',
+    '.gs-kopf .gs-speichern{order:6}.gs-kopf .gs-laden{order:7}.gs-kopf .gs-loeschen{order:8}.gs-kopf .gs-ab{order:9}',
+    '.gs-kopf .gs-unten{order:99;flex:1 1 100%!important;margin:2px 0 0!important}',
+    '@media print{.gs-kopf{background:#fff!important;color:#000!important}}'
+  ].join('\n');
+  document.head.appendChild(css);
+
+  var $$ = function (s, r) { try { return Array.prototype.slice.call((r || document).querySelectorAll(s)); } catch (e) { return []; } };
+  var cloudOk = function () { try { return typeof Cloud !== 'undefined' && Cloud && typeof Cloud.active === 'function'; } catch (e) { return false; } };
+  var busy = false;
+
+  function eigeneKnoepfe(R) {
+    if (!cloudOk()) return;
+    var hatWer = C.el && C.el.wer, hatAb = C.el && C.el.ab;
+    if (!hatWer && !R.querySelector('#gsWer')) {
+      var alt = document.getElementById('gsWer'); if (alt) alt.remove();
+      var w = document.createElement('span'); w.id = 'gsWer'; w.className = 'gs-el gs-wer'; w.hidden = true; R.appendChild(w);
+    }
+    if (!hatAb && !R.querySelector('#gsAb')) {
+      var altb = document.getElementById('gsAb'); if (altb) altb.remove();
+      var b = document.createElement('button'); b.id = 'gsAb'; b.type = 'button'; b.className = 'gs-el gs-ab'; b.hidden = true; b.textContent = '🚪 Abmelden';
+      b.onclick = function () {
+        try {
+          Promise.resolve(Cloud.logout(false)).then(function (ok) {
+            if (!ok && confirm('Noch nicht alles ist gespeichert (keine Verbindung?). Trotzdem abmelden? Dann gehen die neuesten Sterne verloren.')) Cloud.logout(true);
+          });
+        } catch (e) { }
+      };
+      R.appendChild(b);
+    }
+  }
+  function eigeneMalen() {
+    if (!cloudOk()) return;
+    var on = false, u = null;
+    try { on = !!Cloud.active(); u = Cloud.user ? Cloud.user() : null; } catch (e) { }
+    var w = document.getElementById('gsWer'), b = document.getElementById('gsAb');
+    if (w) { var t = on && u ? '👤 ' + (u.voll || u.name || u.u || '') + (u.klasse ? ' · ' + u.klasse : '') : ''; w.hidden = !t; if (w.textContent !== t) w.textContent = t; }
+    if (b) b.hidden = !on;
+  }
+
+  function anwenden() {
+    if (busy) return;
+    busy = true;
+    try {
+      var K = document.querySelector(C.kopf);
+      if (!K) return;
+      K.classList.add('gs-kopf');
+      // Titel
+      var T = C.titelEl ? K.querySelector(C.titelEl) || document.querySelector(C.titelEl) : null;
+      if (T) {
+        T.classList.add('gs-titel');
+        if (C.titelModus === 'ersterText') {
+          var tn = null;
+          for (var i = 0; i < T.childNodes.length; i++) if (T.childNodes[i].nodeType === 3 && T.childNodes[i].textContent.trim()) { tn = T.childNodes[i]; break; }
+          if (tn) { if (tn.textContent !== TITEL) tn.textContent = TITEL; }
+          else T.insertBefore(document.createTextNode(TITEL), T.firstChild);
+        } else if (T.textContent !== TITEL) T.textContent = TITEL;
+      }
+      // rechte Gruppe
+      var R = C.rechts ? K.querySelector(C.rechts) : null;
+      if (!R) R = K.querySelector(':scope > .gs-rechts');
+      if (!R) { R = document.createElement('div'); K.appendChild(R); }
+      R.classList.add('gs-rechts');
+      if (R.parentElement === K && K.lastElementChild !== R && !C.rechts) K.appendChild(R);
+      ROLLEN.forEach(function (rolle) {
+        var sel = C.el && C.el[rolle];
+        if (!sel) return;
+        $$(sel).forEach(function (e) {
+          if (e.closest('.gs-rechts') !== R) R.appendChild(e);
+          e.classList.add('gs-el', 'gs-' + rolle);
+          if (rolle === 'ab' && /^\s*Abmelden\s*$/.test(e.textContent)) e.textContent = '🚪 Abmelden';
+        });
+      });
+      (C.unten || []).forEach(function (sel) { $$(sel, K).forEach(function (e) { e.classList.add('gs-unten'); }); });
+      (C.verstecken || []).forEach(function (sel) { $$(sel, K).forEach(function (e) { e.style.display = 'none'; }); });
+      eigeneKnoepfe(R);
+      eigeneMalen();
+    } finally { busy = false; }
+  }
+
+  function start() {
+    anwenden();
+    var K = document.querySelector(C.kopf);
+    var ziel = K && C.beobachten ? document.querySelector(C.beobachten) || K : null;
+    if (ziel && window.MutationObserver) {
+      var t = 0;
+      new MutationObserver(function () { if (busy) return; clearTimeout(t); t = setTimeout(anwenden, 0); }).observe(ziel, { childList: true, subtree: true });
+    }
+    setInterval(function () { anwenden(); }, 2000);   // z. B. nach dem Anmelden
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<!-- GS-KOPF ENDE -->
 </body>
 </html>
