@@ -2367,6 +2367,11 @@ body.tx-on{overflow:hidden}
   var $$ = function (s, r) { try { return Array.prototype.slice.call((r || document).querySelectorAll(s)); } catch (e) { return []; } };
   var cloudOk = function () { try { return typeof Cloud !== 'undefined' && Cloud && typeof Cloud.active === 'function'; } catch (e) { return false; } };
   var busy = false;
+  // Seite von Chrome/Safari übersetzt? Dann den Titel nicht mehr anfassen – sonst übersetzt der Browser ihn immer wieder neu dazu.
+  var uebersetzt = function () {
+    var h = document.documentElement;
+    return /\btranslated-(ltr|rtl)\b/.test(h.className || '') || (h.lang && !/^de\b/i.test(h.lang)) || !!document.querySelector('.gs-titel font');
+  };
 
   function eigeneKnoepfe(R) {
     if (!cloudOk()) return;
@@ -2393,8 +2398,13 @@ body.tx-on{overflow:hidden}
     var on = false, u = null;
     try { on = !!Cloud.active(); u = Cloud.user ? Cloud.user() : null; } catch (e) { }
     var w = document.getElementById('gsWer'), b = document.getElementById('gsAb');
-    if (w) { var t = on && u ? '👤 ' + (u.voll || u.name || u.u || '') + (u.klasse ? ' · ' + u.klasse : '') : ''; w.hidden = !t; if (w.textContent !== t) w.textContent = t; }
-    if (b) b.hidden = !on;
+    if (w) { var t = on && u ? '👤 ' + (u.voll || u.name || u.u || '') + (u.klasse ? ' · ' + u.klasse : '') : ''; w.hidden = !t; if (w.textContent !== t && (!uebersetzt() || !t || !w.textContent)) w.textContent = t; }
+    if (b) {
+      // Hat die Seite schon einen eigenen Abmelden-Knopf (z. B. „Laden“ wird nach dem Anmelden zu „Abmelden“), keinen zweiten zeigen.
+      var R2 = b.parentElement, schon = false;
+      if (R2) $$('button', R2).forEach(function (e) { if (e !== b && !e.hidden && e.style.display !== 'none' && /Abmelden|Log ?out|Sign ?out/i.test(e.textContent)) schon = true; });
+      b.hidden = !on || schon;
+    }
   }
 
   function anwenden() {
@@ -2408,12 +2418,15 @@ body.tx-on{overflow:hidden}
       var T = C.titelEl ? K.querySelector(C.titelEl) || document.querySelector(C.titelEl) : null;
       if (T) {
         T.classList.add('gs-titel');
-        if (C.titelModus === 'ersterText') {
-          var tn = null;
-          for (var i = 0; i < T.childNodes.length; i++) if (T.childNodes[i].nodeType === 3 && T.childNodes[i].textContent.trim()) { tn = T.childNodes[i]; break; }
-          if (tn) { if (tn.textContent !== TITEL) tn.textContent = TITEL; }
-          else T.insertBefore(document.createTextNode(TITEL), T.firstChild);
-        } else if (T.textContent !== TITEL) T.textContent = TITEL;
+        if (!uebersetzt()) {
+          if (C.titelModus === 'ersterText') {
+            var tn = null;
+            for (var i = 0; i < T.childNodes.length; i++) if (T.childNodes[i].nodeType === 3 && T.childNodes[i].textContent.trim()) { tn = T.childNodes[i]; break; }
+            if (tn) { if (tn.textContent !== TITEL) tn.textContent = TITEL; }
+            else if (!T.hasAttribute('data-gs-titel')) T.insertBefore(document.createTextNode(TITEL), T.firstChild);   // nur einmal einfügen
+          } else if (T.textContent !== TITEL) T.textContent = TITEL;
+          T.setAttribute('data-gs-titel', '1');
+        }
       }
       // rechte Gruppe
       var R = C.rechts ? K.querySelector(C.rechts) : null;
