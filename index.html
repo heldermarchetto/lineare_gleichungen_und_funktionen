@@ -2366,6 +2366,9 @@ body.tx-on{overflow:hidden}
     '.gs-jahr .gs-jl{color:#16325c!important;background:#fff;border:1px solid #c7d4ea}',
     '.gs-jahr .gs-jl.cur{background:#16325c;color:#fff!important;border-color:#16325c}',
     '.gs-jahr a.gs-jl:hover{background:#dbe6f7}',
+    '.gs-kopf .gs-spiel{order:5}.gs-kopf button.gs-el.gs-spiel.an{background:#ffd23f!important;color:#16325c!important;border-color:#ffd23f!important}',
+    '.gs-kopf button.gs-el.gs-spiel.neu{animation:gsPuls 1.2s ease-in-out infinite}@keyframes gsPuls{50%{box-shadow:0 0 0 6px rgba(255,210,63,.45)!important}}',
+    '@media (prefers-reduced-motion:reduce){.gs-kopf button.gs-el.gs-spiel.neu{animation:none}}',
     '@media print{.gs-kopf{background:#fff!important;color:#000!important}.gs-jahr{display:none!important}}'
   ].join('\n');
   document.head.appendChild(css);
@@ -2457,6 +2460,40 @@ body.tx-on{overflow:hidden}
     if (bar.innerHTML !== html) bar.innerHTML = html;
   }
 
+  /* ---------- 🎮 Spielpause: Knopf mit verdientem Guthaben (Server zählt die Zeit, Seite …/Overview/spielpause/) ---------- */
+  var spiel = { t: 0, d: null, u: '' };
+  function spielHolen(l, sid) {
+    if (spiel.u === l.u && Date.now() - spiel.t < 180000) return;
+    spiel.t = Date.now(); spiel.u = l.u;
+    fetch('https://script.google.com/macros/s/' + sid + '/exec', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'spielInfo', u: l.u, p: l.p, app: 'spielpause' }), redirect: 'follow' })
+      .then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { spiel.d = d; spielMalen(); } }).catch(function () { });
+  }
+  function spielMalen() {
+    var b = document.getElementById('gsSpiel'); if (!b) return;
+    var d = spiel.d, l = jsonLS('fs-login') || {}, test = document.body.classList.contains('testing') || !!document.querySelector('.tk-ov,#prOv,.pr-ov');
+    var rest = d ? (d.test ? 0 : d.rest || 0) : 0, neuT = d && d.ziele && d.ziele.length ? d.ziele[0].t : 0, gesehen = Number(jsonLS('sp-gesehen-' + l.u) || 0);
+    var t = rest >= 10 ? '🎮 ' + Math.floor(rest / 60) + ':' + ('0' + Math.round(rest % 60)).slice(-2) : '🎮 Spielpause';
+    if (neuT > gesehen && rest >= 10) t = '🎮 Neu: Spielzeit verdient!';
+    b.hidden = test || !d;
+    if (b.textContent !== t) b.textContent = t;
+    b.classList.toggle('an', rest >= 10); b.classList.toggle('neu', neuT > gesehen && rest >= 10);
+    b.title = 'Spielpause: ' + (rest >= 10 ? 'Guthaben ' + Math.round(rest / 60) + ' min' : 'noch kein Guthaben');
+  }
+  function spielKnopf(R) {
+    if (!cloudOk()) return;
+    var on = false; try { on = !!Cloud.active(); } catch (e) { }
+    var l = jsonLS('fs-login'), sid = serverId(), b = document.getElementById('gsSpiel');
+    if (!on || !l || !l.u || !sid) { if (b) b.hidden = true; return; }
+    if (!b || b.parentElement !== R) {
+      if (b) b.remove();
+      b = document.createElement('button'); b.id = 'gsSpiel'; b.type = 'button'; b.className = 'gs-el gs-spiel'; b.hidden = true;
+      b.onclick = function () { location.href = 'https://heldermarchetto.github.io/Overview/spielpause/?s=' + encodeURIComponent(serverId()) + '&von=' + encodeURIComponent(location.href.split('#')[0]); };
+      R.appendChild(b);
+    }
+    spielHolen(l, sid); spielMalen();
+  }
+
   function anwenden() {
     if (busy) return;
     busy = true;
@@ -2497,6 +2534,7 @@ body.tx-on{overflow:hidden}
       (C.verstecken || []).forEach(function (sel) { $$(sel, K).forEach(function (e) { e.style.display = 'none'; }); });
       eigeneKnoepfe(R);
       eigeneMalen();
+      try { spielKnopf(R); } catch (e) { }
       try { jahrHolen(); jahrMalen(); } catch (e) { }
     } finally { busy = false; }
   }
