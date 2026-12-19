@@ -1604,6 +1604,8 @@ function cloudSummary() {
   const last = all.slice().sort((a, b) => a.id - b.id).pop();
   const stars = Object.values(T).reduce((s, t) => s + t[0], 0), max = Object.values(T).reduce((s, t) => s + t[1], 0);
   return { stars, max, err: Object.values(T).reduce((s, t) => s + t[2], 0), done: ['Z', 'K', 'B', 'D'].filter(passed).length, n: 4, tasks: T, fotos: ['H1'],
+    kap: [['Z', ['z1', 'z2', 'z3']], ['K', ['k']], ['B', ['b']], ['D', ['d']]].map(([c, ks]) => { const A = state.tests[c] || [], b = A.reduce((x, y) => !x || y.score / y.n > x.score / x.n ? y : x, null);   // 🎮 Spielpause
+      return { id: c, name: CAT[c], s: ks.reduce((a, k) => a + Math.min(U(k), NEED[k]), 0), max: ks.reduce((a, k) => a + NEED[k], 0), test: b && b.n ? Math.round(b.score / b.n * 100) : 0 }; }),
     labels: { sterne: '✅ richtig', max: 'Aufgaben', fehler: '❌ falsch', erledigt: 'Tests bestanden' },
     extra: {
       last: ['Letzter Test', last ? `${CAT[last.cat]} · ${last.score}/${last.n} · ⏱${mmss(last.sec)}${last.away ? ' · 👀' + last.away : ''}${last.pass ? ' · bestanden' : ''}` : '–'],
@@ -2471,7 +2473,7 @@ body.tx-on{overflow:hidden}
   }
   function spielMalen() {
     var b = document.getElementById('gsSpiel'); if (!b) return;
-    var d = spiel.d, l = jsonLS('fs-login') || {}, test = document.body.classList.contains('testing') || !!document.querySelector('.tk-ov,#prOv,.pr-ov');
+    var d = spiel.d, l = spielLogin() || {}, test = document.body.classList.contains('testing') || !!document.querySelector('.tk-ov,#prOv,.pr-ov');
     var rest = d ? (d.test ? 0 : d.rest || 0) : 0, neuT = d && d.ziele && d.ziele.length ? d.ziele[0].t : 0, gesehen = Number(jsonLS('sp-gesehen-' + l.u) || 0);
     var t = rest >= 10 ? '🎮 ' + Math.floor(rest / 60) + ':' + ('0' + Math.round(rest % 60)).slice(-2) : '🎮 Spielpause';
     if (neuT > gesehen && rest >= 10) t = '🎮 Neu: Spielzeit verdient!';
@@ -2480,15 +2482,18 @@ body.tx-on{overflow:hidden}
     b.classList.toggle('an', rest >= 10); b.classList.toggle('neu', neuT > gesehen && rest >= 10);
     b.title = 'Spielpause: ' + (rest >= 10 ? 'Guthaben ' + Math.round(rest / 60) + ' min' : 'noch kein Guthaben');
   }
+  function spielLogin() {   // Lernseiten mit Cloud-Baustein: fs-login · ältere Stationen-Seiten: ST.user
+    try { if (cloudOk() && Cloud.active()) { var f = jsonLS('fs-login'); if (f && f.u && f.p) return { u: f.u, p: f.p }; } } catch (e) { }
+    try { if (typeof ST !== 'undefined' && ST && ST.user && ST.user.u && ST.user.pin) return { u: ST.user.u, p: ST.user.pin }; } catch (e) { }
+    return null;
+  }
   function spielKnopf(R) {
-    if (!cloudOk()) return;
-    var on = false; try { on = !!Cloud.active(); } catch (e) { }
-    var l = jsonLS('fs-login'), sid = serverId(), b = document.getElementById('gsSpiel');
+    var l = spielLogin(), on = !!l, sid = serverId(), b = document.getElementById('gsSpiel');
     if (!on || !l || !l.u || !sid) { if (b) b.hidden = true; return; }
     if (!b || b.parentElement !== R) {
       if (b) b.remove();
       b = document.createElement('button'); b.id = 'gsSpiel'; b.type = 'button'; b.className = 'gs-el gs-spiel'; b.hidden = true;
-      b.onclick = function () { location.href = 'https://heldermarchetto.github.io/Overview/spielpause/?s=' + encodeURIComponent(serverId()) + '&von=' + encodeURIComponent(location.href.split('#')[0]); };
+      b.onclick = function () { try { var x = spielLogin(); if (x) sessionStorage.setItem('sp-login', JSON.stringify({ u: x.u, p: x.p, s: serverId() })); } catch (e) { } location.href = 'https://heldermarchetto.github.io/Overview/spielpause/?s=' + encodeURIComponent(serverId()) + '&von=' + encodeURIComponent(location.href.split('#')[0]); };
       R.appendChild(b);
     }
     spielHolen(l, sid); spielMalen();
